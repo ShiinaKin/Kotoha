@@ -7,6 +7,7 @@ func makeSettingsWindow(model: SettingsModel) -> NSWindow {
     let window = NSWindow(contentViewController: controller)
     window.styleMask = [.titled, .closable, .miniaturizable]
     window.title = model.tr.settingsWindowTitle
+    window.appearance = model.themePref.nsAppearance
     window.isReleasedWhenClosed = false
     window.isRestorable = false
     window.setContentSize(controller.view.fittingSize)
@@ -76,6 +77,23 @@ struct SettingsView: View {
                     Spacer()
                     Picker(tr.languageLabel, selection: $model.languagePref) {
                         ForEach(LanguagePreference.allCases) { option in
+                            Text(option.title(in: activeLang)).tag(option)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .fixedSize()
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+
+                Divider().padding(.leading, 12)
+                HStack(spacing: 10) {
+                    Text(tr.themeLabel).font(.system(size: 13))
+                    Spacer()
+                    Picker(tr.themeLabel, selection: $model.themePref) {
+                        ForEach(ThemePreference.allCases) { option in
                             Text(option.title(in: activeLang)).tag(option)
                         }
                     }

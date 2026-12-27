@@ -1,6 +1,6 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use kotoha_core::{Lang, LangPref};
+use kotoha_core::{Lang, LangPref, ThemePref};
 #[cfg(any(windows, test))]
 use std::{io, path::Path};
 
@@ -44,7 +44,14 @@ pub fn encode_utf16_fixed<const N: usize>(s: &str) -> [u16; N] {
     data
 }
 
-pub fn parse_settings(text: &str) -> LangPref {
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct AppSettings {
+    pub lang: LangPref,
+    pub theme: ThemePref,
+}
+
+pub fn parse_settings(text: &str) -> AppSettings {
+    let mut settings = AppSettings::default();
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     for raw in text.lines() {
         let line = raw.trim();
@@ -52,33 +59,42 @@ pub fn parse_settings(text: &str) -> LangPref {
             continue;
         }
         if let Some((key, value)) = line.split_once('=') {
-            if key.trim().eq_ignore_ascii_case("language") {
+            let key = key.trim();
+            if key.eq_ignore_ascii_case("language") {
                 if let Some(pref) = LangPref::parse(value) {
-                    return pref;
+                    settings.lang = pref;
+                }
+            } else if key.eq_ignore_ascii_case("theme") {
+                if let Some(pref) = ThemePref::parse(value) {
+                    settings.theme = pref;
                 }
             }
         }
     }
-    LangPref::Auto
+    settings
 }
 
-pub fn format_settings(pref: LangPref) -> String {
-    format!("language = {}\r\n", pref.as_code())
+pub fn format_settings(settings: AppSettings) -> String {
+    format!(
+        "language = {}\r\ntheme = {}\r\n",
+        settings.lang.as_code(),
+        settings.theme.as_code()
+    )
 }
 
 #[cfg(any(windows, test))]
-pub fn load_pref(path: &Path) -> LangPref {
+pub fn load_settings(path: &Path) -> AppSettings {
     crate::config::read_bounded(path, 8 * 1024)
         .map(|text| parse_settings(&text))
-        .unwrap_or(LangPref::Auto)
+        .unwrap_or_default()
 }
 
 #[cfg(any(windows, test))]
-pub fn save_pref(path: &Path, pref: LangPref) -> io::Result<()> {
+pub fn save_settings(path: &Path, settings: AppSettings) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    crate::config::write_atomic(path, None, &format_settings(pref))
+    crate::config::write_atomic(path, None, &format_settings(settings))
 }
 
 #[derive(Clone, Copy)]
@@ -92,6 +108,10 @@ pub struct WinStrings {
     pub menu_record: &'static str,
     pub menu_language: &'static str,
     pub menu_lang_auto: &'static str,
+    pub menu_theme: &'static str,
+    pub menu_theme_auto: &'static str,
+    pub menu_theme_light: &'static str,
+    pub menu_theme_dark: &'static str,
     pub menu_edit: &'static str,
     pub menu_reload: &'static str,
     pub menu_exit: &'static str,
@@ -158,6 +178,10 @@ const ZH: WinStrings = WinStrings {
     menu_record: "设置快捷键(&S)",
     menu_language: "界面语言(&L)",
     menu_lang_auto: "跟随系统",
+    menu_theme: "外观主题(&T)",
+    menu_theme_auto: "跟随系统",
+    menu_theme_light: "浅色",
+    menu_theme_dark: "深色",
     menu_edit: "编辑配置文件…(&E)",
     menu_reload: "重新加载(&R)",
     menu_exit: "退出 Kotoha(&X)",
@@ -229,6 +253,10 @@ const EN: WinStrings = WinStrings {
     menu_record: "Record &Shortcut",
     menu_language: "&Language",
     menu_lang_auto: "Auto (System)",
+    menu_theme: "&Appearance",
+    menu_theme_auto: "Auto (System)",
+    menu_theme_light: "Light",
+    menu_theme_dark: "Dark",
     menu_edit: "&Edit Config File…",
     menu_reload: "&Reload",
     menu_exit: "E&xit Kotoha",
@@ -301,6 +329,10 @@ const JA: WinStrings = WinStrings {
     menu_record: "ショートカット設定(&S)",
     menu_language: "表示言語(&L)",
     menu_lang_auto: "自動（システム）",
+    menu_theme: "外観(&T)",
+    menu_theme_auto: "自動（システム）",
+    menu_theme_light: "ライト",
+    menu_theme_dark: "ダーク",
     menu_edit: "設定ファイルを編集(&E)…",
     menu_reload: "再読み込み(&R)",
     menu_exit: "Kotoha を終了(&X)",
@@ -380,6 +412,15 @@ pub fn pref_menu_label(pref: LangPref, lang: Lang) -> &'static str {
         LangPref::ZhHans => "简体中文",
         LangPref::En => "English",
         LangPref::Ja => "日本語",
+    }
+}
+
+pub fn theme_menu_label(pref: ThemePref, lang: Lang) -> &'static str {
+    let tr = tr(lang);
+    match pref {
+        ThemePref::Auto => tr.menu_theme_auto,
+        ThemePref::Light => tr.menu_theme_light,
+        ThemePref::Dark => tr.menu_theme_dark,
     }
 }
 
@@ -635,18 +676,27 @@ mod tests {
 
         let dir = std::env::temp_dir().join(format!("kotoha-pref-test-{}", std::process::id()));
         let path = dir.join("settings.txt");
-        for pref in LangPref::ALL {
-            save_pref(&path, pref).unwrap();
-            assert_eq!(load_pref(&path), pref);
+        for lang_pref in LangPref::ALL {
+            for theme_pref in ThemePref::ALL {
+                let saved = AppSettings {
+                    lang: lang_pref,
+                    theme: theme_pref,
+                };
+                save_settings(&path, saved).unwrap();
+                assert_eq!(load_settings(&path), saved);
+            }
         }
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
 
         assert_eq!(
-            parse_settings("\u{feff}# comment\r\nlanguage = ja\r\n"),
-            LangPref::Ja
+            parse_settings("\u{feff}# comment\r\nlanguage = ja\r\ntheme = dark\r\n"),
+            AppSettings {
+                lang: LangPref::Ja,
+                theme: ThemePref::Dark,
+            }
         );
-        assert_eq!(parse_settings("invalid"), LangPref::Auto);
+        assert_eq!(parse_settings("invalid"), AppSettings::default());
 
         // '😀' encodes to 2 UTF-16 code units (high surrogate 0xD83D + low 0xDE00).
         // Buffer N=3 has capacity for N-1 = 2 units -> fits cleanly + NUL.

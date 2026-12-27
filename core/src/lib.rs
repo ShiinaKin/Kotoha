@@ -89,6 +89,36 @@ impl LangPref {
     }
 }
 
+/// Persisted UI theme preference (`auto` follows the host OS appearance).
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub enum ThemePref {
+    #[default]
+    Auto,
+    Light,
+    Dark,
+}
+
+impl ThemePref {
+    pub const ALL: [Self; 3] = [Self::Auto, Self::Light, Self::Dark];
+
+    pub const fn as_code(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "auto" | "system" => Some(Self::Auto),
+            "light" => Some(Self::Light),
+            "dark" => Some(Self::Dark),
+            _ => None,
+        }
+    }
+}
+
 // Names are independent of the active keyboard layout. Punctuation is spelled
 // out to avoid collisions with the config's '+' and '=' delimiters.
 const KEYS: &[(u32, &str)] = &[

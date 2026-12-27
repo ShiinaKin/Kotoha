@@ -211,6 +211,7 @@ impl App {
             Target::before_menu().map(|t| t.layout()),
             self.lang_pref,
             lang,
+            self.theme_pref,
             tone,
             message,
         );
@@ -295,6 +296,10 @@ impl App {
             Request::Language(pref) => {
                 self.resume()?;
                 self.set_lang_pref(pref);
+            }
+            Request::Theme(pref) => {
+                self.resume()?;
+                self.set_theme_pref(pref);
             }
             Request::Refresh => {
                 self.resume()?;

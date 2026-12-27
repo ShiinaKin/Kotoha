@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 enum AppLanguage: String, CaseIterable {
@@ -44,6 +45,45 @@ enum LanguagePreference: String, CaseIterable, Identifiable {
         case .zhHans: return "简体中文"
         case .en: return "English"
         case .ja: return "日本語"
+        }
+    }
+}
+
+enum ThemePreference: String, CaseIterable, Identifiable {
+    case auto = "auto"
+    case light = "light"
+    case dark = "dark"
+
+    var id: String { rawValue }
+
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .auto: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
+    }
+
+    func title(in lang: AppLanguage) -> String {
+        switch self {
+        case .auto:
+            switch lang {
+            case .zhHans: return "跟随系统"
+            case .en: return "Auto"
+            case .ja: return "自動"
+            }
+        case .light:
+            switch lang {
+            case .zhHans: return "浅色"
+            case .en: return "Light"
+            case .ja: return "ライト"
+            }
+        case .dark:
+            switch lang {
+            case .zhHans: return "深色"
+            case .en: return "Dark"
+            case .ja: return "ダーク"
+            }
         }
     }
 }
@@ -106,6 +146,7 @@ struct L10n {
     }
     var generalSection: String { pick("通用", "General", "一般") }
     var languageLabel: String { pick("界面语言", "Language", "表示言語") }
+    var themeLabel: String { pick("外观主题", "Appearance", "外観") }
     var showMenuBarIcon: String { pick("在菜单栏显示图标", "Show icon in menu bar", "メニューバーにアイコンを表示") }
     var showMenuBarBadge: String {
         pick(

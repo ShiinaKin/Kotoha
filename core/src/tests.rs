@@ -230,6 +230,16 @@ fn resolves_language_preferences_and_localizes_diagnostics() {
     assert_eq!(LangPref::parse("ja").unwrap().resolve(Lang::En), Lang::Ja);
     assert_eq!(LangPref::parse("unknown"), None);
 
+    assert_eq!(ThemePref::default(), ThemePref::Auto);
+    assert_eq!(ThemePref::parse("auto"), Some(ThemePref::Auto));
+    assert_eq!(ThemePref::parse("system"), Some(ThemePref::Auto));
+    assert_eq!(ThemePref::parse("LIGHT"), Some(ThemePref::Light));
+    assert_eq!(ThemePref::parse(" dark "), Some(ThemePref::Dark));
+    assert_eq!(ThemePref::parse("unknown"), None);
+    for pref in ThemePref::ALL {
+        assert_eq!(ThemePref::parse(pref.as_code()), Some(pref));
+    }
+
     let conflict = "one = Ctrl+E\ntwo = control+e";
     assert!(Bindings::parse_in(conflict, Lang::En)
         .unwrap_err()

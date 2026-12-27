@@ -200,8 +200,11 @@ enum TestMain {
             for pref in [LanguagePreference.en, .ja, .zhHans, .auto] {
                 model.languagePref = pref
             }
+            for theme in [ThemePreference.light, .dark, .auto] {
+                model.themePref = theme
+            }
             model.showBadge = true
-            try require(model.showBadge && model.languagePref == .auto, "badge and language pref")
+            try require(model.showBadge && model.languagePref == .auto && model.themePref == .auto, "badge, language and theme pref")
         }
         model.shutdown()
     }

@@ -1,4 +1,4 @@
-use kotoha_core::{Lang, LangPref};
+use kotoha_core::{Lang, LangPref, ThemePref};
 
 #[derive(Clone, Copy)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -31,6 +31,10 @@ pub struct Strings {
     pub section_general: &'static str,
     pub row_language: &'static str,
     pub lang_auto: &'static str,
+    pub row_theme: &'static str,
+    pub theme_auto: &'static str,
+    pub theme_light: &'static str,
+    pub theme_dark: &'static str,
     pub row_icon: &'static str,
     pub row_badge: &'static str,
     pub row_hint: &'static str,
@@ -72,6 +76,10 @@ const ZH_HANS: Strings = Strings {
     section_general: "通用",
     row_language: "界面语言",
     lang_auto: "跟随系统",
+    row_theme: "外观主题",
+    theme_auto: "跟随系统",
+    theme_light: "浅色",
+    theme_dark: "深色",
     row_icon: "在菜单栏显示图标",
     row_badge: "菜单栏显示当前输入法标识",
     row_hint: "切换后短暂显示提示",
@@ -113,6 +121,10 @@ const EN: Strings = Strings {
     section_general: "General",
     row_language: "Language",
     lang_auto: "Auto",
+    row_theme: "Appearance",
+    theme_auto: "Auto",
+    theme_light: "Light",
+    theme_dark: "Dark",
     row_icon: "Show icon in menu bar",
     row_badge: "Show active input badge in menu bar",
     row_hint: "Show switch indicator",
@@ -154,6 +166,10 @@ const JA: Strings = Strings {
     section_general: "一般",
     row_language: "表示言語",
     lang_auto: "自動",
+    row_theme: "外観",
+    theme_auto: "自動",
+    theme_light: "ライト",
+    theme_dark: "ダーク",
     row_icon: "メニューバーにアイコンを表示",
     row_badge: "メニューバーに現在の入力ソースを表示",
     row_hint: "切替時に入力ソース名を表示",
@@ -180,6 +196,15 @@ pub fn pref_label(pref: LangPref, lang: Lang) -> &'static str {
         LangPref::ZhHans => "简体中文",
         LangPref::En => "English",
         LangPref::Ja => "日本語",
+    }
+}
+
+pub fn theme_label(pref: ThemePref, lang: Lang) -> &'static str {
+    let tr = strings(lang);
+    match pref {
+        ThemePref::Auto => tr.theme_auto,
+        ThemePref::Light => tr.theme_light,
+        ThemePref::Dark => tr.theme_dark,
     }
 }
 

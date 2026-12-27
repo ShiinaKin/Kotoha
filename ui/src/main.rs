@@ -5,7 +5,7 @@ mod keys;
 mod protocol;
 
 use gpui_kit::component::{
-    ActiveTheme, Disableable, Icon, IconName, Sizable,
+    ActiveTheme, Disableable, Icon, IconName, Sizable, Theme, ThemeMode,
     button::{Button, ButtonVariants},
     h_flex,
     switch::Switch,
@@ -13,8 +13,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
-use i18n::{conflict_error, pref_label, set_shortcut_a11y, strings};
-use kotoha_core::{Lang, LangPref};
+use i18n::{conflict_error, pref_label, set_shortcut_a11y, strings, theme_label};
+use kotoha_core::{Lang, LangPref, ThemePref};
 use protocol::{Incoming, Source, State, send};
 
 gpui_kit::actions!(
@@ -63,6 +63,26 @@ fn sync_macos_menus(cx: &App, lang: Lang, recording: bool) {
 
 #[cfg(not(target_os = "macos"))]
 fn sync_macos_menus(_: &App, _: Lang, _: bool) {}
+
+fn apply_theme(pref: ThemePref, window: Option<&mut Window>, cx: &mut App) {
+    let override_appearance = match pref {
+        ThemePref::Auto => None,
+        ThemePref::Light => Some(WindowAppearance::Light),
+        ThemePref::Dark => Some(WindowAppearance::Dark),
+    };
+    cx.set_window_appearance(override_appearance);
+    let target = match pref {
+        ThemePref::Auto => window
+            .as_ref()
+            .map(|w| ThemeMode::from(w.appearance()))
+            .unwrap_or_else(|| ThemeMode::from(cx.window_appearance())),
+        ThemePref::Light => ThemeMode::Light,
+        ThemePref::Dark => ThemeMode::Dark,
+    };
+    if cx.theme().mode != target {
+        Theme::change(target, window, cx);
+    }
+}
 
 struct Palette {
     window_bg: Hsla,
@@ -548,6 +568,64 @@ impl Preferences {
             .child(segments)
     }
 
+    fn theme_row(&self, pal: &Palette, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let tr = strings(self.state.lang);
+        let active_pref = self.state.theme_pref;
+        let lang = self.state.lang;
+        let border = pal.border;
+        let active_bg = pal.pill_active_bg;
+        let fg = pal.fg;
+        let dim = pal.dim;
+
+        let segments = h_flex()
+            .h(px(24.))
+            .p(px(2.))
+            .gap(px(2.))
+            .rounded(px(6.))
+            .bg(pal.pill_bg)
+            .children(ThemePref::ALL.into_iter().enumerate().map(|(idx, pref)| {
+                let selected = pref == active_pref;
+                let code = pref.as_code();
+                let label = theme_label(pref, lang);
+                div()
+                    .id(("theme-seg", idx))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .h(px(20.))
+                    .px(px(8.))
+                    .rounded(px(4.5))
+                    .text_size(px(11.5))
+                    .cursor_pointer()
+                    .when(selected, |e| {
+                        e.bg(active_bg)
+                            .border_1()
+                            .border_color(border)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(fg)
+                    })
+                    .when(!selected, |e| e.text_color(dim))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.cancel(cx);
+                        if this.state.theme_pref != pref {
+                            send(&["theme", code]);
+                        }
+                    }))
+                    .child(label)
+            }));
+
+        h_flex()
+            .justify_between()
+            .items_center()
+            .h(px(36.))
+            .px(px(12.))
+            .border_t_1()
+            .border_color(pal.divider)
+            .text_size(px(13.))
+            .child(tr.row_theme)
+            .child(segments)
+    }
+
     fn toggle(
         &self,
         id: &'static str,
@@ -713,6 +791,7 @@ impl Render for Preferences {
             .border_color(pal.border)
             .rounded(px(8.))
             .child(self.language_row(&pal, cx))
+            .child(self.theme_row(&pal, cx))
             .when(self.state.mac, |e| {
                 e.child(self.toggle("icon", tr.row_icon, self.state.icon, true, &pal, cx))
                     .child(self.toggle(
@@ -842,10 +921,12 @@ fn main() {
         }
     };
     let initial_lang = state.lang;
+    let initial_theme = state.theme_pref;
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            apply_theme(initial_theme, None, cx);
             cx.set_app_identity("dev.shiinakin.Kotoha.Settings", "Kotoha");
             #[cfg(target_os = "macos")]
             {
@@ -885,7 +966,7 @@ fn main() {
             })
             .detach();
             let rows = state.sources.len().clamp(1, 5) as f32;
-            let base = if state.mac { 348. } else { 204. };
+            let base = if state.mac { 384. } else { 240. };
             let frame = size(px(468.), px(base + rows * 46.));
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, frame, cx))),
@@ -897,10 +978,21 @@ fn main() {
                 ..Default::default()
             };
             let opened = gpui_kit::open_window(options, cx, move |window, cx| {
+                apply_theme(initial_theme, Some(window), cx);
                 cx.activate(true);
                 let entity = cx.new(move |cx: &mut Context<Preferences>| {
                     let focus = cx.focus_handle();
                     focus.focus(window, cx);
+                    cx.observe_window_appearance(window, |this, window, cx| {
+                        if this.state.theme_pref == ThemePref::Auto {
+                            let target = ThemeMode::from(window.appearance());
+                            if cx.theme().mode != target {
+                                Theme::change(target, Some(window), cx);
+                            }
+                            cx.notify();
+                        }
+                    })
+                    .detach();
                     cx.observe_window_activation(window, |this, window, cx| {
                         if !window.is_window_active() {
                             this.cancel(cx);
@@ -925,9 +1017,13 @@ fn main() {
                                         this.cancel(cx);
                                     }
                                     let lang_changed = this.state.lang != state.lang;
+                                    let theme_changed = this.state.theme_pref != state.theme_pref;
                                     this.state = state;
                                     if lang_changed {
                                         this.sync_chrome(Some(window), cx);
+                                    }
+                                    if theme_changed {
+                                        apply_theme(this.state.theme_pref, Some(window), cx);
                                     }
                                     cx.notify();
                                 }

@@ -1,4 +1,4 @@
-# Local settings helper protocol (v2)
+# Local settings helper protocol (v3)
 
 The host starts `kotoha-settings[.exe]` with argument `--host`. The host writes
 a complete snapshot immediately, even before the child reports `ready`. Subsequent
@@ -8,7 +8,7 @@ or snapshot. No filesystem IPC, no sockets.
 
 Host stdin of child (fields separated by TAB, not spaces):
 
-    state   platform   lang_pref   lang   icon   badge   hint   login   tone   message
+    state   platform   lang_pref   lang   theme_pref   icon   badge   hint   login   tone   message
     source  id   name   language   badge   canonical   label   active   problem
     source  ...
     end
@@ -16,6 +16,7 @@ Host stdin of child (fields separated by TAB, not spaces):
 - `platform`: `macos` or `windows`
 - `lang_pref`: `auto`, `zh-Hans`, `en`, or `ja`
 - `lang`: resolved active UI language (`zh-Hans`, `en`, or `ja`)
+- `theme_pref`: `auto` (follow system), `light`, or `dark`
 - `icon`, `badge`, `hint`: `1` or `0` (`-` on Windows)
 - `login`: `0`, `1`, or `2` (requires approval; `-` on Windows)
 - `tone`: `ok`, `info`, `warning`, `error`, or empty
@@ -40,6 +41,7 @@ Child stdout to host commands (one line each, fields TAB separated):
     select    id
     refresh
     lang      auto|zh-Hans|en|ja
+    theme     auto|light|dark
     icon      1|0
     badge     1|0
     hint      1|0
@@ -51,6 +53,8 @@ Ignore unknown commands. `ready` = UI appeared. `record` pauses host hotkeys,
 the macOS host for physical key mapping. `set`, `set-mac` and `clear` end recording and resume hotkeys even on
 failure; save immediately if valid, report rejected commands via `tone=error`.
 `lang` updates the persisted language preference and triggers a fresh localized
-snapshot immediately. `badge` toggles the active input-source badge next to the
-macOS status bar icon. `login 2` opens macOS Login Items settings. `quit` exits
-the whole app; closing the GPUI window exits only the helper.
+snapshot immediately. `theme` updates the persisted appearance preference (`auto`,
+`light`, or `dark`) and triggers a fresh snapshot. `badge` toggles the active
+input-source badge next to the macOS status bar icon. `login 2` opens macOS Login
+Items settings. `quit` exits the whole app; closing the GPUI window exits only
+the helper.

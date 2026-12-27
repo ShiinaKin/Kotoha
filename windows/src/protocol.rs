@@ -1,7 +1,7 @@
 //! The only shared surface between the tray and the GPUI Kit helper is a
 //! pair of inherited pipes. See ui/PROTOCOL.md for the v2 wire format.
 use crate::{config::Layout, i18n};
-use kotoha_core::{Bindings, Lang, LangPref, Shortcut};
+use kotoha_core::{Bindings, Lang, LangPref, Shortcut, ThemePref};
 use std::io::{self, BufRead};
 
 const MAX_IPC_LINE_BYTES: usize = 4 * 1024;
@@ -13,6 +13,7 @@ pub enum Request {
     Cancel,
     Change(String, Option<String>),
     Language(LangPref),
+    Theme(ThemePref),
     Refresh,
     Unsupported,
     Invalid,
@@ -81,7 +82,11 @@ pub fn parse(line: &str) -> Option<Request> {
             Some(pref) => Request::Language(pref),
             None => Request::Invalid,
         },
-        ["record" | "set" | "clear" | "cancel" | "lang", ..] => Request::Invalid,
+        ["theme", value] => match ThemePref::parse(value) {
+            Some(pref) => Request::Theme(pref),
+            None => Request::Invalid,
+        },
+        ["record" | "set" | "clear" | "cancel" | "lang" | "theme", ..] => Request::Invalid,
         ["refresh"] => Request::Refresh,
         ["select" | "login" | "hint" | "icon" | "badge", ..] => Request::Unsupported,
         ["quit"] => Request::Quit,
@@ -100,14 +105,16 @@ pub fn snapshot(
     current: Option<isize>,
     lang_pref: LangPref,
     lang: Lang,
+    theme_pref: ThemePref,
     tone: &str,
     message: &str,
 ) -> String {
     let tr = i18n::tr(lang);
     let mut out = format!(
-        "state\twindows\t{}\t{}\t-\t-\t-\t-\t{tone}\t{}\n",
+        "state\twindows\t{}\t{}\t{}\t-\t-\t-\t-\t{tone}\t{}\n",
         lang_pref.as_code(),
         lang.as_code(),
+        theme_pref.as_code(),
         field(message)
     );
     for layout in layouts {
@@ -156,13 +163,14 @@ mod tests {
             Some(layouts[1].handle),
             LangPref::Auto,
             Lang::En,
+            ThemePref::Dark,
             "error",
             "一\r\n二",
         );
         assert_eq!(
             out,
             concat!(
-                "state\twindows\tauto\ten\t-\t-\t-\t-\terror\t一  二\n",
+                "state\twindows\tauto\ten\tdark\t-\t-\t-\t-\terror\t一  二\n",
                 "source\t04090409\tEnglish US\t\t\tCtrl+Alt+Shift+E\tCtrl+Alt+Shift+E\t0\tUnregistered\n",
                 "source\t04110411\t日本語\t\t\t\t\t1\t\n",
                 "end\n"
@@ -186,6 +194,8 @@ mod tests {
         );
         assert_eq!(parse("lang\tja"), Some(Request::Language(LangPref::Ja)));
         assert_eq!(parse("lang\tinvalid"), Some(Request::Invalid));
+        assert_eq!(parse("theme\tdark"), Some(Request::Theme(ThemePref::Dark)));
+        assert_eq!(parse("theme\tinvalid"), Some(Request::Invalid));
         assert_eq!(parse("badge\t1"), Some(Request::Unsupported));
         assert_eq!(parse("set\t04110411"), Some(Request::Invalid));
         assert_eq!(parse("GPUI diagnostic"), None);

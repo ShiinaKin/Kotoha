@@ -1,6 +1,6 @@
 //! Only the parent process knows the OS's native IDs and persistent settings.
 use async_channel::Sender;
-use kotoha_core::{Lang, LangPref};
+use kotoha_core::{Lang, LangPref, ThemePref};
 use std::io::{self, BufRead, Write};
 
 const MAX_IPC_LINE_BYTES: usize = 16 * 1024;
@@ -23,6 +23,7 @@ pub struct State {
     pub mac: bool,
     pub lang_pref: LangPref,
     pub lang: Lang,
+    pub theme_pref: ThemePref,
     pub icon: bool,
     pub badge: bool,
     pub hint: bool,
@@ -172,6 +173,7 @@ pub fn read(mut input: impl BufRead, tx: Sender<Incoming>) {
                 platform,
                 lang_pref,
                 lang,
+                theme_pref,
                 icon,
                 badge,
                 hint,
@@ -184,6 +186,34 @@ pub fn read(mut input: impl BufRead, tx: Sender<Incoming>) {
                     mac: *platform == "macos",
                     lang_pref: LangPref::parse(lang_pref).unwrap_or(LangPref::Auto),
                     lang: resolved,
+                    theme_pref: ThemePref::parse(theme_pref).unwrap_or(ThemePref::Auto),
+                    icon: *icon == "1",
+                    badge: *badge == "1",
+                    hint: *hint == "1",
+                    login: login.parse().unwrap_or_default(),
+                    tone: tone.to_string(),
+                    message: message.to_string(),
+                    sources: Vec::new(),
+                });
+            }
+            [
+                "state",
+                platform,
+                lang_pref,
+                lang,
+                icon,
+                badge,
+                hint,
+                login,
+                tone,
+                message,
+            ] => {
+                let resolved = Lang::from_tag(lang);
+                pending = Some(State {
+                    mac: *platform == "macos",
+                    lang_pref: LangPref::parse(lang_pref).unwrap_or(LangPref::Auto),
+                    lang: resolved,
+                    theme_pref: ThemePref::Auto,
                     icon: *icon == "1",
                     badge: *badge == "1",
                     hint: *hint == "1",
@@ -198,6 +228,7 @@ pub fn read(mut input: impl BufRead, tx: Sender<Incoming>) {
                     mac: *platform == "macos",
                     lang_pref: LangPref::Auto,
                     lang: Lang::ZhHans,
+                    theme_pref: ThemePref::Auto,
                     icon: *icon == "1",
                     badge: false,
                     hint: *hint == "1",
@@ -301,14 +332,14 @@ mod tests {
             "{}{}",
             huge,
             concat!(
-                "state\twindows\ten\ten\t-\t-\t-\t-\tok\t\r\n",
+                "state\twindows\ten\ten\tdark\t-\t-\t-\t-\tok\t\r\n",
                 "source\tE0010804\tPinyin\t\t\t\t\t1\t\r\n",
                 "end\r\n",
                 "focus\n",
-                "state\tmacos\tauto\tja\t1\t1\t0\t1\tinfo\t\n",
+                "state\tmacos\tauto\tja\tlight\t1\t1\t0\t1\tinfo\t\n",
                 "source\tcom.apple.ABC\tABC\t英語\tA\tShift+Win+E\t⇧⌘E\t1\t\n",
                 "end\n",
-                "state\tmacos\tauto\tzh-Hans\t1\t0\t0\t1\tinfo\t\n"
+                "state\tmacos\tauto\tzh-Hans\tauto\t1\t0\t0\t1\tinfo\t\n"
             )
         );
         read(snapshot.as_bytes(), tx);
@@ -317,6 +348,7 @@ mod tests {
         };
         assert_eq!(win.lang_pref, LangPref::En);
         assert_eq!(win.lang, Lang::En);
+        assert_eq!(win.theme_pref, ThemePref::Dark);
         assert_eq!(win.sources[0].badge, "中");
         assert_eq!(win.sources[0].language, "Chinese");
         assert!(win.sources[0].active && win.sources[0].canonical.is_empty());
@@ -327,6 +359,7 @@ mod tests {
         assert!(mac.mac && mac.icon && mac.badge);
         assert_eq!(mac.lang_pref, LangPref::Auto);
         assert_eq!(mac.lang, Lang::Ja);
+        assert_eq!(mac.theme_pref, ThemePref::Light);
         assert!(rx.try_recv().is_err());
     }
 }

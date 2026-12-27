@@ -1,0 +1,261 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version label for dry-run artifacts (manual runs do not publish a GitHub Release)"
+        required: false
+        default: "dev"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  LLVM_MINGW_VERSION: "20261215"
+  LLVM_MINGW_SHA256: "b4351e7d29b9b0a706802a29e9006b0c617e06608d8d781d521d463c783bf46c"
+
+jobs:
+  build-macos:
+    name: Build macOS (arm64)
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-macos-${{ hashFiles('Cargo.lock', 'ui/Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-macos-
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          rustc --version
+          cargo --version
+
+      - name: Run Rust and macOS FFI tests
+        run: |
+          make test
+          make test-mac
+
+      - name: Build and verify macOS Release bundle
+        run: |
+          set -euo pipefail
+          make mac
+          for app in "build/Kotoha.app" "build/Kotoha.app/Contents/Helpers/Kotoha Settings.app"; do
+            info="$(codesign -dvvv --entitlements - "$app" 2>&1)"
+            if ! grep -q 'flags=.*runtime' <<< "$info"; then
+              echo "FAIL: Hardened Runtime missing on $app" >&2
+              exit 1
+            fi
+            if grep -q 'get-task-allow' <<< "$info"; then
+              echo "FAIL: get-task-allow present on $app" >&2
+              exit 1
+            fi
+          done
+
+      - name: Package macOS release archives
+        env:
+          RAW_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="${RAW_TAG:-dev}"
+          if [[ ! "$TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid tag name: $TAG" >&2
+            exit 1
+          fi
+
+          rm -rf build/dmg-root dist
+          mkdir -p build/dmg-root dist
+
+          ditto -c -k --sequesterRsrc --keepParent build/Kotoha.app "dist/Kotoha-${TAG}-macos-arm64.zip"
+
+          ditto build/Kotoha.app build/dmg-root/Kotoha.app
+          ln -s /Applications build/dmg-root/Applications
+          hdiutil create \
+            -volname "Kotoha" \
+            -srcfolder build/dmg-root \
+            -ov \
+            -format UDZO \
+            "dist/Kotoha-${TAG}-macos-arm64.dmg"
+
+          ls -lh dist/
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: kotoha-macos-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  build-windows:
+    name: Cross-build Windows (x64 & ARM64)
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Rust toolchain for Windows gnullvm targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnullvm,aarch64-pc-windows-gnullvm
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-win-cross-${{ hashFiles('Cargo.lock', 'ui/Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-win-cross-
+
+      - name: Cache llvm-mingw toolchain
+        id: cache-mingw
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/llvm-mingw
+          key: llvm-mingw-macos-${{ env.LLVM_MINGW_VERSION }}
+
+      - name: Install verified llvm-mingw toolchain
+        run: |
+          set -euo pipefail
+          NAME="llvm-mingw-${LLVM_MINGW_VERSION}-ucrt-macos-universal"
+          DIR="$HOME/.cache/llvm-mingw/$NAME"
+          if [[ ! -x "$DIR/bin/x86_64-w64-mingw32-clang" ]]; then
+            mkdir -p "$HOME/.cache/llvm-mingw"
+            ARCHIVE="$RUNNER_TEMP/${NAME}.tar.xz"
+            URL="https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW_VERSION}/${NAME}.tar.xz"
+            curl -fsSL --retry 3 -o "$ARCHIVE" "$URL"
+            printf '%s  %s\n' "$LLVM_MINGW_SHA256" "$ARCHIVE" | shasum -a 256 -c -
+            tar -xf "$ARCHIVE" -C "$HOME/.cache/llvm-mingw"
+            rm -f "$ARCHIVE"
+          fi
+          echo "$DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          x86_64-w64-mingw32-clang --version
+          aarch64-w64-mingw32-clang --version
+
+      - name: Cross-build and verify Windows x64 and ARM64 binaries
+        run: |
+          set -euo pipefail
+          make windows-cross
+          for arch in x64 ARM64; do
+            helper="build/Windows-${arch}/kotoha-settings.exe"
+            host="build/Windows-${arch}/Kotoha.exe"
+            digest="$(shasum -a 256 "$helper" | awk '{print $1}')"
+            echo "Windows-${arch} kotoha-settings.exe SHA-256: $digest"
+            grep -aFq "$digest" "$host"
+          done
+          file \
+            build/Windows-x64/Kotoha.exe \
+            build/Windows-x64/kotoha-settings.exe \
+            build/Windows-ARM64/Kotoha.exe \
+            build/Windows-ARM64/kotoha-settings.exe
+
+      - name: Package Windows release archives
+        env:
+          RAW_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="${RAW_TAG:-dev}"
+          if [[ ! "$TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid tag name: $TAG" >&2
+            exit 1
+          fi
+
+          rm -rf build/win-stage dist
+          mkdir -p dist
+
+          ROOT="$PWD"
+          for pair in "x64:x64" "ARM64:arm64"; do
+            src_arch="${pair%%:*}"
+            out_arch="${pair##*:}"
+            stage="build/win-stage/${out_arch}/Kotoha"
+            mkdir -p "$stage"
+            cp "build/Windows-${src_arch}/Kotoha.exe" "$stage/"
+            cp "build/Windows-${src_arch}/kotoha-settings.exe" "$stage/"
+            cp README.md LICENSE "$stage/"
+            (
+              cd "build/win-stage/${out_arch}"
+              COPYFILE_DISABLE=1 zip -r -q "$ROOT/dist/Kotoha-${TAG}-windows-${out_arch}.zip" Kotoha
+            )
+          done
+
+          ls -lh dist/
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: kotoha-windows
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs:
+      - build-macos
+      - build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: kotoha-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          LC_ALL=C sha256sum Kotoha-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [[ "$TAG" == *-* ]]; then
+            EXTRA_ARGS+=(--prerelease)
+          fi
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Kotoha $TAG" \
+              --generate-notes \
+              "${EXTRA_ARGS[@]}"
+          fi

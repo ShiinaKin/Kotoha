@@ -23,6 +23,14 @@ final class SettingsModel: ObservableObject {
     }
     var lang: AppLanguage { languagePref.resolved }
     var tr: L10n { L10n(lang) }
+    @Published var themePref: ThemePreference {
+        didSet {
+            guard oldValue != themePref else { return }
+            if !preview { defaults.set(themePref.rawValue, forKey: "theme") }
+            onThemeChange?()
+            onStatusChange?()
+        }
+    }
 
     @Published var showIcon: Bool {
         didSet {
@@ -49,6 +57,7 @@ final class SettingsModel: ObservableObject {
 
     var onIconChange: (() -> Void)?
     var onLanguageChange: (() -> Void)?
+    var onThemeChange: (() -> Void)?
     var onStatusChange: (() -> Void)?
     var onHint: ((String, Bool) -> Void)?
     @Published private(set) var imported = 0
@@ -69,6 +78,7 @@ final class SettingsModel: ObservableObject {
         firstRun = defaults.object(forKey: "bindings") == nil
         let savedLang = defaults.string(forKey: "language").flatMap(LanguagePreference.init(rawValue:)) ?? .auto
         languagePref = savedLang
+        themePref = defaults.string(forKey: "theme").flatMap(ThemePreference.init(rawValue:)) ?? .auto
         showIcon = defaults.object(forKey: "showIcon") as? Bool ?? (legacy["show-menubar-icon"] as? Bool ?? true)
         showBadge = defaults.object(forKey: "showBadge") as? Bool ?? false
         showHint = defaults.object(forKey: "showHint") as? Bool ?? (legacy["show-notification"] as? Bool ?? true)

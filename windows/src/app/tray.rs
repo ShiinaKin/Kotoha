@@ -1,6 +1,6 @@
 use super::{wide, Layout, Registration};
 use crate::i18n::{self, encode_utf16_fixed};
-use kotoha_core::{Lang, LangPref};
+use kotoha_core::{Lang, LangPref, ThemePref};
 use std::{mem::size_of, ptr::null};
 use windows_sys::Win32::{
     Foundation::*,
@@ -13,6 +13,7 @@ pub const RELOAD: usize = 2;
 pub const EXIT: usize = 3;
 pub const SETTINGS: usize = 4;
 pub const FIRST_LANG: usize = 50;
+pub const FIRST_THEME: usize = 60;
 pub const FIRST_LAYOUT: usize = 100;
 pub const FIRST_RECORD: usize = 0x4000;
 pub const KEY_SELECT: u32 = NIN_SELECT | NINF_KEY;
@@ -88,6 +89,7 @@ impl Tray {
         active: Option<isize>,
         hotkeys: &[Registration],
         lang_pref: LangPref,
+        theme_pref: ThemePref,
         lang: Lang,
         position: POINT,
     ) -> usize {
@@ -146,6 +148,25 @@ impl Tray {
             }
             if item(MF_POPUP, lang_menu as usize, tr.menu_language) == 0 {
                 DestroyMenu(lang_menu);
+            }
+        }
+        let theme_menu = CreatePopupMenu();
+        if !theme_menu.is_null() {
+            for (i, pref) in ThemePref::ALL.into_iter().enumerate() {
+                let flags = if pref == theme_pref {
+                    MF_STRING | MF_CHECKED
+                } else {
+                    MF_STRING | MF_UNCHECKED
+                };
+                AppendMenuW(
+                    theme_menu,
+                    flags,
+                    FIRST_THEME + i,
+                    wide(i18n::theme_menu_label(pref, lang)).as_ptr(),
+                );
+            }
+            if item(MF_POPUP, theme_menu as usize, tr.menu_theme) == 0 {
+                DestroyMenu(theme_menu);
             }
         }
         let _ = item(MF_STRING, EDIT, tr.menu_edit);

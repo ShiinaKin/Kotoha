@@ -3,7 +3,9 @@
 mac:
 	xcodebuild -project macos/Kotoha.xcodeproj -scheme Kotoha -configuration Release \
 	    -destination 'generic/platform=macOS' -derivedDataPath build/Xcode build
+	rm -rf build/Kotoha.app
 	ditto build/Xcode/Build/Products/Release/Kotoha.app build/Kotoha.app
+	touch build/Kotoha.app
 	codesign --verify --strict --deep build/Kotoha.app
 	file build/Kotoha.app/Contents/MacOS/Kotoha
 

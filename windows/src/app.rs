@@ -8,7 +8,7 @@ use crate::{
     i18n,
 };
 use input::{Pending, Target};
-use kotoha_core::{Lang, LangPref, Shortcut};
+use kotoha_core::{Lang, LangPref, Shortcut, ThemePref};
 use recorder::{Action, Recorder};
 use std::{
     cell::Cell,
@@ -148,6 +148,7 @@ struct App {
     file: PathBuf,
     settings_file: PathBuf,
     lang_pref: LangPref,
+    theme_pref: ThemePref,
     layouts: Vec<Layout>,
     hotkeys: Vec<Registration>,
     pending: Option<Pending>,
@@ -164,15 +165,16 @@ impl App {
         )
         .join("Kotoha");
         let settings_file = dir.join("settings.txt");
-        let lang_pref = i18n::load_pref(&settings_file);
-        let active_lang = lang_pref.resolve(sys_lang);
+        let saved = i18n::load_settings(&settings_file);
+        let active_lang = saved.lang.resolve(sys_lang);
         let file = dir.join("shortcuts.txt");
         let mut app = Self {
             window,
             tray: Tray::new(window, active_lang)?,
             file,
             settings_file,
-            lang_pref,
+            lang_pref: saved.lang,
+            theme_pref: saved.theme,
             layouts: input::list(active_lang)?,
             hotkeys: Vec::new(),
             pending: None,
@@ -201,12 +203,32 @@ impl App {
             return;
         }
         self.lang_pref = pref;
-        let _ = i18n::save_pref(&self.settings_file, pref);
+        let _ = i18n::save_settings(
+            &self.settings_file,
+            i18n::AppSettings {
+                lang: self.lang_pref,
+                theme: self.theme_pref,
+            },
+        );
         let active = self.lang();
         let _ = self.tray.install(active);
         if let Ok(updated) = input::list(active) {
             self.layouts = updated;
         }
+    }
+
+    pub(super) fn set_theme_pref(&mut self, pref: ThemePref) {
+        if self.theme_pref == pref {
+            return;
+        }
+        self.theme_pref = pref;
+        let _ = i18n::save_settings(
+            &self.settings_file,
+            i18n::AppSettings {
+                lang: self.lang_pref,
+                theme: self.theme_pref,
+            },
+        );
     }
 
     fn ensure_file(&self) -> Result<bool, String> {
@@ -444,6 +466,7 @@ impl App {
             current,
             &self.hotkeys,
             self.lang_pref,
+            self.theme_pref,
             lang,
             position,
         );
@@ -464,6 +487,11 @@ impl App {
             id if (tray::FIRST_LANG..tray::FIRST_LANG + LangPref::ALL.len()).contains(&id) => {
                 let pref = LangPref::ALL[id - tray::FIRST_LANG];
                 self.set_lang_pref(pref);
+                self.sync_settings("", "");
+            }
+            id if (tray::FIRST_THEME..tray::FIRST_THEME + ThemePref::ALL.len()).contains(&id) => {
+                let pref = ThemePref::ALL[id - tray::FIRST_THEME];
+                self.set_theme_pref(pref);
                 self.sync_settings("", "");
             }
             id if id >= tray::FIRST_RECORD => {
@@ -582,7 +610,9 @@ impl Drop for App {
 pub fn run() {
     let sys_lang = i18n::system_lang();
     let pref = env::var_os("APPDATA")
-        .map(|dir| i18n::load_pref(&PathBuf::from(dir).join("Kotoha").join("settings.txt")))
+        .map(|dir| {
+            i18n::load_settings(&PathBuf::from(dir).join("Kotoha").join("settings.txt")).lang
+        })
         .unwrap_or(LangPref::Auto);
     let lang = pref.resolve(sys_lang);
     unsafe {

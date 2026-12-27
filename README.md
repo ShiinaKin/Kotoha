@@ -13,7 +13,7 @@ While Kawa pioneered dedicated per-input-source shortcuts on macOS, its upstream
   - Monochrome vector template status item (`isTemplate`) with persistent position (`autosaveName`), `⌘`-drag removal sync, and an optional active input-source badge (`A`, `拼`, `あ`, etc.).
   - Standard macOS application menu bar (`Kotoha` and `Window` menus with `⌘R`, `⌘H`, `⌘M`, `⌘W`, `⌘Q`) while Settings is open, automatically suspended during shortcut capture so `⌘`-based chords can be recorded freely.
   - Built-in native SwiftUI fallback window accessible via `⌥⌘,` (`Option` + `Settings…`).
-- **Multilingual (`en` / `zh-Hans` / `ja`)**: Follows the operating system language by default (`Auto`) with live switching between **English**, **简体中文**, and **日本語**.
+- **Multilingual (`en` / `zh-Hans` / `ja`) & Adaptive Theme**: Follows the operating system language (`Auto`) and appearance (`Auto` Light/Dark) by default, with live switching between **English**, **简体中文**, **日本語** and **Auto / Light / Dark** themes.
 
 ## Repository Structure
 
@@ -67,4 +67,4 @@ E0010804 = Ctrl+Alt+Shift+C
 04110411 = Ctrl+Alt+Shift+J
 ```
 
-On Windows, UI language preferences (`auto`, `en`, `zh-Hans`, `ja`) are persisted alongside `shortcuts.txt` in `%APPDATA%\Kotoha\settings.txt`.
+On Windows, UI language (`auto`, `en`, `zh-Hans`, `ja`) and theme (`auto`, `light`, `dark`) preferences are persisted alongside `shortcuts.txt` in `%APPDATA%\Kotoha\settings.txt`.

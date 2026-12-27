@@ -31,6 +31,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             self.window?.title = self.model.tr.settingsWindowTitle
             self.updateStatus()
         }
+        model.onThemeChange = { [weak self] in
+            guard let self else { return }
+            self.window?.appearance = self.model.themePref.nsAppearance
+        }
         model.onStatusChange = { [weak self] in
             self?.updateStatus()
             self?.settings?.modelDidChange()
@@ -290,6 +294,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             window?.delegate = self
         }
         window?.title = model.tr.settingsWindowTitle
+        window?.appearance = model.themePref.nsAppearance
         if window?.isMiniaturized == true { window?.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)

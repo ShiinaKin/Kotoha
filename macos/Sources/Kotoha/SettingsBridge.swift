@@ -102,6 +102,7 @@ final class SettingsBridge {
             "macos",
             model.languagePref.rawValue,
             activeLang.rawValue,
+            model.themePref.rawValue,
             model.showIcon ? "1" : "0",
             model.showBadge ? "1" : "0",
             model.showHint ? "1" : "0",
@@ -192,6 +193,10 @@ final class SettingsBridge {
         case "lang":
             if let pref = LanguagePreference(rawValue: value) {
                 model.languagePref = pref
+            }
+        case "theme":
+            if let pref = ThemePreference(rawValue: value) {
+                model.themePref = pref
             }
         case "icon" where value == "0" || value == "1":
             model.showIcon = value == "1"
