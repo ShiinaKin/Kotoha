@@ -1,0 +1,28 @@
+[package]
+name = "kotoha-settings"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+kotoha-core = { path = "../core" }
+gpui-kit = { version = "=1.1.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
+async-channel = "2"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+debug = 0
+opt-level = 1
+strip = "symbols"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSEvent", "block2"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_UI_Input_KeyboardAndMouse"] }

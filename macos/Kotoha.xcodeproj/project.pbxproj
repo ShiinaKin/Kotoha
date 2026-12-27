@@ -1,0 +1,302 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		45CBA959E310000000000101 /* Kotoha.icns in Resources */ = {isa = PBXBuildFile; fileRef = 45CBA959E310000000000202 /* Kotoha.icns */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		45CBA959E310000000000201 /* Kotoha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kotoha.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		45CBA959E310000000000202 /* Kotoha.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Kotoha.icns; sourceTree = "<group>"; };
+		45CBA959E310000000000203 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		45CBA959E310000000000204 /* kotoha.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = kotoha.h; path = ../core/include/kotoha.h; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		45CBA959E310000000000301 /* Kotoha */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources/Kotoha;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		45CBA959E310000000000401 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		45CBA959E310000000000501 = {
+			isa = PBXGroup;
+			children = (
+				45CBA959E310000000000301 /* Kotoha */,
+				45CBA959E310000000000502 /* Resources */,
+				45CBA959E310000000000204 /* kotoha.h */,
+				45CBA959E310000000000503 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		45CBA959E310000000000502 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				45CBA959E310000000000203 /* Info.plist */,
+				45CBA959E310000000000202 /* Kotoha.icns */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		45CBA959E310000000000503 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				45CBA959E310000000000201 /* Kotoha.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		45CBA959E310000000000601 /* Kotoha */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 45CBA959E310000000000B02 /* Build configuration list for PBXNativeTarget "Kotoha" */;
+			buildPhases = (
+				45CBA959E310000000000801 /* Build Rust core */,
+				45CBA959E310000000000901 /* Sources */,
+				45CBA959E310000000000401 /* Frameworks */,
+				45CBA959E310000000000701 /* Resources */,
+				45CBA959E310000000000802 /* Embed GPUI settings */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				45CBA959E310000000000301 /* Kotoha */,
+			);
+			name = Kotoha;
+			productName = Kotoha;
+			productReference = 45CBA959E310000000000201 /* Kotoha.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		45CBA959E310000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					45CBA959E310000000000601 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 45CBA959E310000000000B01 /* Build configuration list for PBXProject "Kotoha" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+				ja,
+			);
+			mainGroup = 45CBA959E310000000000501;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 45CBA959E310000000000503 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				45CBA959E310000000000601 /* Kotoha */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		45CBA959E310000000000701 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				45CBA959E310000000000101 /* Kotoha.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		45CBA959E310000000000802 /* Embed GPUI settings */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/../ui/Cargo.toml",
+				"$(SRCROOT)/../ui/Cargo.lock",
+				"$(SRCROOT)/../ui/src/main.rs",
+				"$(SRCROOT)/../ui/src/i18n.rs",
+				"$(SRCROOT)/../ui/src/protocol.rs",
+				"$(SRCROOT)/../ui/src/keys.rs",
+				"$(SRCROOT)/../ui/Kotoha.png",
+				"$(SRCROOT)/../core/src/lib.rs",
+				"$(SRCROOT)/../core/src/ffi.rs",
+				"$(SRCROOT)/../Scripts/embed-settings.sh",
+				"$(SRCROOT)/Resources/Kotoha.icns",
+				"$(SRCROOT)/Resources/Settings-Info.plist",
+			);
+			name = "Embed GPUI settings";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/Kotoha Settings.app/Contents/MacOS/kotoha-settings",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../Scripts/embed-settings.sh\" \"$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers\"\n";
+			showEnvVarsInLog = 0;
+		};
+		45CBA959E310000000000801 /* Build Rust core */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../Cargo.toml",
+				"$(SRCROOT)/../Cargo.lock",
+				"$(SRCROOT)/../core/Cargo.toml",
+				"$(SRCROOT)/../core/src/lib.rs",
+				"$(SRCROOT)/../core/src/ffi.rs",
+			);
+			name = "Build Rust core";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/cargo/release/libkotoha_core.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\ncd \"$SRCROOT/..\"\nenv PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH:$HOME/.cargo/bin\" MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --locked --release -p kotoha-core --target-dir \"$DERIVED_FILE_DIR/cargo\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		45CBA959E310000000000901 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		45CBA959E310000000000A01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		45CBA959E310000000000A02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		45CBA959E310000000000A03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"$(DERIVED_FILE_DIR)/cargo/release/libkotoha_core.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.shiinakin.Kotoha;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = ../core/include/kotoha.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		45CBA959E310000000000A04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"$(DERIVED_FILE_DIR)/cargo/release/libkotoha_core.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.shiinakin.Kotoha;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = ../core/include/kotoha.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		45CBA959E310000000000B01 /* Build configuration list for PBXProject "Kotoha" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				45CBA959E310000000000A01 /* Debug */,
+				45CBA959E310000000000A02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		45CBA959E310000000000B02 /* Build configuration list for PBXNativeTarget "Kotoha" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				45CBA959E310000000000A03 /* Debug */,
+				45CBA959E310000000000A04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 45CBA959E310000000000001 /* Project object */;
+}
